@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="empty-state" style="margin-top:2rem;">
+  <div class="empty-state-icon" aria-hidden="true">
+    <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/><path d="M16 16s-1.5-2-4-2-4 2-4 2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/>
+    </svg>
+  </div>
+  <h2>Not Found</h2>
+  <p>{{ message or "The requested item could not be found." }}</p>
+  <div class="empty-state-actions">
+    <a class="btn btn-primary" href="/">Back to Feed</a>
+    <a class="btn" href="/sources">View Sources</a>
+  </div>
+</div>
+{% endblock %}

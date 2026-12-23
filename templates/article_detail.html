@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="reader-toolbar" role="toolbar" aria-label="Article controls">
+  <div class="reader-toolbar-group">
+    <a class="btn btn-sm" href="/">
+      <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m15 18-6-6 6-6"/>
+      </svg>
+      Feed
+    </a>
+
+    <form method="post" action="/articles/{{ article.id }}/toggle-read" data-async-action="toggle-read" style="display:inline;">
+      <button type="submit" class="btn btn-sm {% if article.is_read %}is-active{% endif %}" aria-pressed="{{ 'true' if article.is_read else 'false' }}">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        <span data-btn-label>{{ "Mark Unread" if article.is_read else "Mark Read" }}</span>
+      </button>
+    </form>
+
+    <form method="post" action="/articles/{{ article.id }}/toggle-starred" data-async-action="toggle-starred" style="display:inline;">
+      <button type="submit" class="btn btn-sm {% if article.is_starred %}is-active{% endif %}" aria-pressed="{{ 'true' if article.is_starred else 'false' }}">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" fill="{{ 'currentColor' if article.is_starred else 'none' }}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+        </svg>
+        <span data-btn-label>{{ "Unstar" if article.is_starred else "Star" }}</span>
+      </button>
+    </form>
+  </div>
+
+  <div class="reader-toolbar-group">
+    <button type="button" id="toggle-view-btn" class="btn btn-sm" title="Switch between Reader and Raw Markdown (V)">
+      <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
+      </svg>
+      <span data-btn-label>Markdown</span>
+    </button>
+
+    <button type="button" id="copy-md-btn" class="btn btn-sm">Copy .md</button>
+
+    <button type="button" id="reader-focus-btn" class="btn btn-sm" aria-pressed="false" title="Distraction-free Focus Mode (F)">
+      <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>
+      </svg>
+      Focus
+    </button>
+
+    <!-- Typography Settings Popover -->
+    <div class="popover-wrap">
+      <button type="button" class="btn btn-sm" data-popover-trigger aria-expanded="false" aria-haspopup="true" title="Typography settings">
+        <span style="font-family:var(--font-serif); font-weight:700;">Aa</span>
+      </button>
+      <div class="popover-panel" data-popover-panel hidden>
+        <div class="typo-group">
+          <div class="typo-label"><span>Typeface</span></div>
+          <div class="segmented" style="width:100%;">
+            <button type="button" data-typo-font="serif" style="flex:1;">Serif</button>
+            <button type="button" data-typo-font="sans" style="flex:1;">Sans</button>
+            <button type="button" data-typo-font="mono" style="flex:1;">Mono</button>
+          </div>
+        </div>
+        <div class="typo-group">
+          <div class="typo-label"><span>Text Size</span><span id="typo-size-val">18px</span></div>
+          <input id="typo-size-range" type="range" min="15" max="24" step="1" value="18" style="width:100%; accent-color:var(--accent);" />
+        </div>
+        <div class="typo-group">
+          <div class="typo-label"><span>Line Height</span></div>
+          <div class="segmented" style="width:100%;">
+            <button type="button" data-typo-lh="1.5" style="flex:1;">Tight</button>
+            <button type="button" data-typo-lh="1.78" style="flex:1;">Comfort</button>
+            <button type="button" data-typo-lh="2" style="flex:1;">Airy</button>
+          </div>
+        </div>
+        <div class="typo-group">
+          <div class="typo-label"><span>Column Width</span></div>
+          <div class="segmented" style="width:100%;">
+            <button type="button" data-typo-width="620" style="flex:1;">Narrow</button>
+            <button type="button" data-typo-width="720" style="flex:1;">Classic</button>
+            <button type="button" data-typo-width="860" style="flex:1;">Wide</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Export Menu Popover -->
+    <div class="popover-wrap">
+      <button type="button" class="btn btn-primary btn-sm" data-popover-trigger aria-expanded="false" aria-haspopup="true">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>
+        </svg>
+        Export
+      </button>
+      <div class="popover-panel popover-menu" data-popover-panel hidden>
+        <a class="popover-menu-item" href="/articles/{{ article.id }}/export/epub">
+          <span>Kindle EPUB</span><span class="kbd">.epub</span>
+        </a>
+        <a class="popover-menu-item" href="/articles/{{ article.id }}/export/md">
+          <span>Markdown</span><span class="kbd">.md</span>
+        </a>
+        <a class="popover-menu-item" href="/articles/{{ article.id }}/export/html">
+          <span>Standalone HTML</span><span class="kbd">.html</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- More Actions Popover -->
+    <div class="popover-wrap">
+      <button type="button" class="btn btn-icon btn-sm" data-popover-trigger aria-expanded="false" aria-haspopup="true" aria-label="More article actions">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>
+        </svg>
+      </button>
+      <div class="popover-panel popover-menu" data-popover-panel hidden>
+        <a class="popover-menu-item" href="{{ article.url }}" target="_blank" rel="noopener">
+          <span>Open Original URL</span>
+        </a>
+        <form method="post" action="/articles/{{ article.id }}/rescrape" data-loading-form>
+          <button type="submit" class="popover-menu-item" data-loading-text="Re-scraping...">
+            <span>Re-scrape Article</span>
+          </button>
+        </form>
+        <div class="popover-divider"></div>
+        <form method="post" action="/articles/{{ article.id }}/delete" onsubmit="return confirm('Delete this article permanently?');">
+          <button type="submit" class="popover-menu-item danger">
+            <span>Delete Article</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="reader-grid" class="reader-grid">
+  <div>
+    <article class="reader-article-shell">
+      <header class="reader-header">
+        <div class="reader-kicker">
+          <span class="site-pill">
+            <span class="site-monogram" aria-hidden="true">{{ (article.site_name or 'W')[:1] }}</span>
+            {{ article.site_name or "Web" }}
+          </span>
+          {% if articleSource %}
+            <span>&middot;</span>
+            <a href="/?source={{ articleSource.id }}">{{ articleSource.name or articleSource.url }}</a>
+          {% endif %}
+          <span>&middot; {{ article.reading_time_minutes }} min read</span>
+        </div>
+
+        <h1>{{ article.title }}</h1>
+
+        <div class="reader-meta-line">
+          {% if article.author %}<span>By <strong>{{ article.author }}</strong></span>{% endif %}
+          {% if article.published_at %}<span>Published {{ article.published_at[:10] }}</span>{% endif %}
+          <span>{{ "{:,}".format(article.word_count) }} words</span>
+          <a href="{{ article.url }}" target="_blank" rel="noopener">View Original &nearr;</a>
+        </div>
+      </header>
+
+      {% if article.lead_image and article.lead_image not in article.content_html %}
+        <img
+          class="reader-lead-img"
+          src="{{ article.lead_image }}"
+          alt=""
+          onerror="this.style.display='none'"
+        />
+      {% endif %}
+
+      <div id="reader-rendered" class="reader-body">
+        {{ article.content_html | safe }}
+      </div>
+
+      <pre id="reader-markdown" class="markdown-raw">{{ markdownDoc }}</pre>
+    </article>
+
+    {% if prevArticle or nextArticle %}
+      <nav class="adjacent-nav" aria-label="Adjacent articles">
+        {% if prevArticle %}
+          <a class="adjacent-card" href="/articles/{{ prevArticle.id }}">
+            <span class="adjacent-label">&larr; Newer Article</span>
+            <span class="adjacent-title">{{ prevArticle.title }}</span>
+          </a>
+        {% else %}
+          <div></div>
+        {% endif %}
+
+        {% if nextArticle %}
+          <a class="adjacent-card is-next" href="/articles/{{ nextArticle.id }}">
+            <span class="adjacent-label">Older Article &rarr;</span>
+            <span class="adjacent-title">{{ nextArticle.title }}</span>
+          </a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  </div>
+
+  <aside class="reader-toc" aria-label="Table of contents">
+    <h2 class="reader-toc-title">On This Page</h2>
+    <ul id="reader-toc-list" class="reader-toc-list"></ul>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kindlefeed"
+version = "2.0.0"
+description = "Python + FastAPI web app & CLI scraper that extracts cleanly formatted blog/article content into Reader HTML, Markdown, and EPUB."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "beautifulsoup4>=4.12.0",
+  "fastapi>=0.115.0",
+  "feedparser>=6.0.11",
+  "httpx>=0.27.0",
+  "jinja2>=3.1.4",
+  "lxml>=5.2.0",
+  "markdownify>=0.13.0",
+  "python-multipart>=0.0.9",
+  "readability-lxml>=0.8.1",
+  "uvicorn>=0.30.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0.0",
+]
+
+[project.scripts]
+kindlefeed = "kindlefeed.server:main"
+kindlefeed-scrape = "kindlefeed.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["kindlefeed*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

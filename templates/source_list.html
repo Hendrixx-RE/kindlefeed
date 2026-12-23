@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% set total_sources = sources|length %}
+{% set active_count = sources|selectattr("is_active")|list|length %}
+{% set error_count = sources|selectattr("last_error")|list|length %}
+{% set total_articles_from_sources = sources|sum(attribute="article_count") %}
+
+<div class="page-header-row">
+  <div>
+    <h1 class="page-title">Choice Websites &amp; Feeds</h1>
+    <p class="page-subtitle">Configure blogs, RSS/Atom feeds, or single pages to automatically pull into your reading shelf.</p>
+  </div>
+  <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+    <form method="post" action="/sources/sync-import" style="display:inline;" data-loading-form>
+      <button type="submit" class="btn btn-sm" data-loading-text="Importing...">Import sources.json</button>
+    </form>
+    <form method="post" action="/sources/sync-export" style="display:inline;" data-loading-form>
+      <button type="submit" class="btn btn-sm" data-loading-text="Saving...">Save to sources.json</button>
+    </form>
+    <form method="post" action="/scrape-all" style="display:inline;" data-loading-form>
+      <input type="hidden" name="force" value="1" />
+      <button type="submit" class="btn btn-primary btn-sm" data-loading-text="Refreshing...">Force Refresh All</button>
+    </form>
+  </div>
+</div>
+
+<section class="kpi-grid" aria-label="Source statistics">
+  <div class="kpi-card">
+    <div class="kpi-label">Configured Sources</div>
+    <div class="kpi-value">{{ total_sources }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Active Feeds</div>
+    <div class="kpi-value">{{ active_count }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Indexed Articles</div>
+    <div class="kpi-value">{{ total_articles_from_sources }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Needs Attention</div>
+    <div class="kpi-value" {% if error_count > 0 %}style="color:var(--err-text);"{% endif %}>{{ error_count }}</div>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="add-source-heading">
+  <h2 id="add-source-heading" style="margin:0 0 0.9rem; font-size:1.08rem;">Add Website / Blog / Feed</h2>
+  <form method="post" action="/sources">
+    <div class="form-grid">
+      <div class="form-field">
+        <label for="id_name">Name (optional)</label>
+        <input id="id_name" type="text" name="name" placeholder="e.g. Simon Willison's Weblog" />
+      </div>
+      <div class="form-field">
+        <label for="id_type">Source Type</label>
+        <select id="id_type" name="source_type">
+          {% for value, label in sourceTypeLabels.items() %}
+            <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-field full">
+        <label for="id_url">Website / Feed URL</label>
+        <input id="id_url" type="url" name="url" required placeholder="https://example.com/feed.xml or https://blog.example.com" />
+      </div>
+      <div class="form-field">
+        <label for="id_selector">CSS Selector (optional)</label>
+        <input id="id_selector" type="text" name="css_selector" placeholder="e.g. article.post-body" />
+        <span class="form-hint">Overrides Readability when targeting a custom container.</span>
+      </div>
+      <div class="form-field">
+        <label for="id_pattern">Link Regex Filter (optional)</label>
+        <input id="id_pattern" type="text" name="link_pattern" placeholder="e.g. /2026/|/posts/" />
+        <span class="form-hint">Only follow blog index links matching this pattern.</span>
+      </div>
+      <div class="form-field">
+        <label for="id_max">Max Articles per Scrape</label>
+        <input id="id_max" type="number" name="max_articles" value="10" min="1" max="100" />
+      </div>
+      <div class="form-field" style="justify-content:center; padding-top:1.15rem;">
+        <label style="display:inline-flex; align-items:center; gap:0.5rem; cursor:pointer;">
+          <input id="id_active" type="checkbox" name="is_active" checked />
+          <span>Active (included in Scrape All)</span>
+        </label>
+      </div>
+    </div>
+    <div style="margin-top:1rem;">
+      <button type="submit" class="btn btn-primary">Add Source</button>
+    </div>
+  </form>
+</section>
+
+{% if sources %}
+  <div class="sources-list">
+    {% for src in sources %}
+      <article class="source-card">
+        <div class="source-card-top">
+          <div style="min-width:0; flex:1;">
+            <div class="source-card-title">
+              <span class="source-dot {% if src.last_error %}error{% elif not src.is_active %}paused{% endif %}" data-source-dot></span>
+              <span>{{ src.name or src.url }}</span>
+              <span class="badge">{{ sourceTypeLabels.get(src.source_type, src.source_type) }}</span>
+              <a class="badge badge-accent" href="/?source={{ src.id }}">{{ src.article_count or 0 }} articles</a>
+              <span class="badge badge-warn" data-paused-badge {% if src.is_active %}hidden{% endif %}>Paused</span>
+            </div>
+
+            <div class="source-card-url">
+              <a href="{{ src.url }}" target="_blank" rel="noopener">{{ src.url }}</a>
+            </div>
+
+            <div class="source-card-meta">
+              <span>Max: <strong>{{ src.max_articles }}</strong></span>
+              {% if src.css_selector %}<span>Selector: <code>{{ src.css_selector }}</code></span>{% endif %}
+              {% if src.link_pattern %}<span>Link regex: <code>{{ src.link_pattern }}</code></span>{% endif %}
+              {% if src.last_scraped_at %}
+                <span>Last scraped: {{ src.last_scraped_at[:19].replace('T', ' ') }} UTC</span>
+              {% else %}
+                <span>Never scraped yet</span>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="source-card-actions">
+            <form method="post" action="/sources/{{ src.id }}/scrape" style="display:inline;" data-loading-form>
+              <button type="submit" class="btn btn-primary btn-sm" data-loading-text="Scraping...">Scrape Now</button>
+            </form>
+            <form method="post" action="/sources/{{ src.id }}/scrape" style="display:inline;" data-loading-form>
+              <input type="hidden" name="force" value="1" />
+              <button type="submit" class="btn btn-sm" data-loading-text="Refreshing...">Force Refresh</button>
+            </form>
+            <a class="btn btn-sm" href="/sources/{{ src.id }}/edit">Edit</a>
+            <form method="post" action="/sources/{{ src.id }}/toggle" data-async-action="toggle-source" style="display:inline;">
+              <button type="submit" class="btn btn-sm">{{ "Pause" if src.is_active else "Enable" }}</button>
+            </form>
+            <form method="post" action="/sources/{{ src.id }}/delete" style="display:inline;" onsubmit="return confirm('Delete this source? Existing extracted articles will remain in your feed.');">
+              <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+            </form>
+          </div>
+        </div>
+
+        {% if src.last_error %}
+          <div class="source-error-box">{{ src.last_error }}</div>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state" style="margin-top:1.25rem;">
+    <div class="empty-state-icon" aria-hidden="true">
+      <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/>
+      </svg>
+    </div>
+    <h2>No sources configured yet</h2>
+    <p>Add your first website or RSS feed above, or import the starter list from <code>sources.json</code>.</p>
+    <div class="empty-state-actions">
+      <form method="post" action="/sources/sync-import" style="display:inline;" data-loading-form>
+        <button type="submit" class="btn btn-primary" data-loading-text="Importing...">Import sources.json</button>
+      </form>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

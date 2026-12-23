@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ pageTitle or "KindleFeed" }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script>
+    (function () {
+      try {
+        const saved = localStorage.getItem("kf-theme") || "light";
+        document.documentElement.setAttribute("data-theme", saved);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="{{ bodyClass or '' }}">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  {% if bodyClass and "page-reader" in bodyClass %}
+    <div id="reading-progress" class="reading-progress" aria-hidden="true"></div>
+  {% endif %}
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-header">
+        <a class="brand-link" href="/">
+          <span class="brand-mark" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>
+            </svg>
+          </span>
+          <span>KindleFeed</span>
+        </a>
+        <button type="button" class="btn btn-ghost btn-icon btn-sm sidebar-close-btn" id="sidebar-close-btn" aria-label="Close navigation">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="sidebar-scroll">
+        <nav aria-label="Library">
+          <h2 class="sidebar-section-title">Library</h2>
+          <ul class="nav-list">
+            <li>
+              <a class="nav-item {% if currentPath == '/' and filterMode == 'all' and not selectedSource %}active{% endif %}" href="/">
+                <span class="nav-item-left">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/>
+                  </svg>
+                  <span class="nav-item-label">All Articles</span>
+                </span>
+                <span class="nav-count" data-count="total">{{ sidebarCounts.total }}</span>
+              </a>
+            </li>
+            <li>
+              <a class="nav-item {% if currentPath == '/' and filterMode == 'unread' and not selectedSource %}active{% endif %}" href="/?filter=unread">
+                <span class="nav-item-left">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/>
+                  </svg>
+                  <span class="nav-item-label">Unread</span>
+                </span>
+                <span class="nav-count" data-count="unread">{{ sidebarCounts.unread }}</span>
+              </a>
+            </li>
+            <li>
+              <a class="nav-item {% if currentPath == '/' and filterMode == 'starred' and not selectedSource %}active{% endif %}" href="/?filter=starred">
+                <span class="nav-item-left">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                  </svg>
+                  <span class="nav-item-label">Starred</span>
+                </span>
+                <span class="nav-count" data-count="starred">{{ sidebarCounts.starred }}</span>
+              </a>
+            </li>
+            <li>
+              <a class="nav-item {% if currentPath.startswith('/sources') %}active{% endif %}" href="/sources">
+                <span class="nav-item-left">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                  </svg>
+                  <span class="nav-item-label">Manage Sources</span>
+                </span>
+                <span class="nav-count">{{ sidebarSources|length }}</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+
+        {% if sidebarSources %}
+          <div>
+            <h2 class="sidebar-section-title">
+              <span>Feeds &amp; Blogs</span>
+              <a href="/sources" style="font-size:0.7rem; font-weight:600;">Edit</a>
+            </h2>
+            <ul class="nav-list">
+              {% for s in sidebarSources %}
+                <li>
+                  <a class="nav-item {% if selectedSource == (s.id|string) %}active{% endif %}" href="/?source={{ s.id }}">
+                    <span class="nav-item-left">
+                      <span class="source-dot {% if s.last_error %}error{% elif not s.is_active %}paused{% endif %}" title="{% if s.last_error %}Last scrape had errors{% elif s.is_active %}Active{% else %}Paused{% endif %}"></span>
+                      <span class="nav-item-label">{{ s.name or s.url }}</span>
+                    </span>
+                    <span class="nav-count">{{ s.article_count or 0 }}</span>
+                  </a>
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="sidebar-footer">
+        <form method="post" action="/scrape-all" data-loading-form>
+          <button type="submit" class="btn btn-primary btn-sm" style="width:100%;" data-loading-text="Scraping feeds...">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+            </svg>
+            Scrape All Active
+          </button>
+        </form>
+        <div style="display:flex; gap:0.4rem;">
+          <a class="btn btn-sm" style="flex:1;" href="/digest.epub?filter={{ (filterMode or 'all')|urlencode }}{% if selectedSource %}&source={{ selectedSource|urlencode }}{% endif %}">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>
+            </svg>
+            EPUB Digest
+          </a>
+          <button type="button" class="btn btn-sm btn-icon" id="shortcuts-trigger" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
+            <span style="font-family:var(--font-mono); font-weight:700; font-size:0.8rem;">?</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="btn btn-icon btn-sm mobile-menu-btn" id="mobile-menu-btn" aria-label="Open navigation" aria-expanded="false">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="3" x2="21" y1="6" y2="6"/><line x1="3" x2="21" y1="12" y2="12"/><line x1="3" x2="21" y1="18" y2="18"/>
+            </svg>
+          </button>
+          <span class="topbar-title">
+            {% if currentPath.startswith("/sources/") %}
+              Edit Source
+            {% elif currentPath.startswith("/sources") %}
+              Sources &amp; Feeds
+            {% elif currentPath.startswith("/articles/") %}
+              Reader
+            {% elif selectedSource %}
+              Source Feed
+            {% elif filterMode == "unread" %}
+              Unread Articles
+            {% elif filterMode == "starred" %}
+              Starred Articles
+            {% else %}
+              Reading Feed
+            {% endif %}
+          </span>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" class="cmd-trigger" id="cmd-trigger" aria-label="Open quick search">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+            <span class="cmd-trigger-label">Quick jump...</span>
+            <span class="kbd">⌘K</span>
+          </button>
+
+          <div class="theme-switch" role="group" aria-label="Reading theme">
+            <button type="button" data-set-theme="light">Paper</button>
+            <button type="button" data-set-theme="sepia">Sepia</button>
+            <button type="button" data-set-theme="dark">Dusk</button>
+            <button type="button" data-set-theme="oled">OLED</button>
+          </div>
+        </div>
+      </header>
+
+      <main id="main-content" class="workspace">
+        {% if flashes %}
+          <ul class="flash-list" role="status">
+            {% for msg in flashes %}
+              <li class="flash-item {{ msg.type }}">
+                <span>{{ msg.text }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <!-- Command Palette Modal -->
+  <div id="cmd-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Quick search and navigation" hidden>
+    <div class="modal-card">
+      <div class="cmd-input-row">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input id="cmd-input" type="text" placeholder="Search articles, sources, or jump to view..." autocomplete="off" />
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal>Esc</button>
+      </div>
+      <div id="cmd-results" class="cmd-results"></div>
+    </div>
+  </div>
+
+  <!-- Keyboard Shortcuts Modal -->
+  <div id="shortcuts-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" hidden>
+    <div class="modal-card">
+      <div class="cmd-input-row" style="justify-content:space-between;">
+        <strong>Keyboard Shortcuts</strong>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal>Close</button>
+      </div>
+      <div class="shortcuts-grid">
+        <div class="shortcut-row"><span>Quick Search / Palette</span><span><span class="kbd">⌘K</span> / <span class="kbd">/</span></span></div>
+        <div class="shortcut-row"><span>Keyboard Help</span><span class="kbd">?</span></div>
+        <div class="shortcut-row"><span>Next / Previous Article</span><span><span class="kbd">J</span> / <span class="kbd">K</span></span></div>
+        <div class="shortcut-row"><span>Open Selected Article</span><span class="kbd">O</span></div>
+        <div class="shortcut-row"><span>Toggle Read / Unread</span><span class="kbd">M</span></div>
+        <div class="shortcut-row"><span>Toggle Starred</span><span class="kbd">S</span></div>
+        <div class="shortcut-row"><span>Reader / Markdown View</span><span class="kbd">V</span></div>
+        <div class="shortcut-row"><span>Toggle Focus Mode</span><span class="kbd">F</span></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

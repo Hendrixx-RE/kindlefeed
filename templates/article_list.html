@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% set extra_query = (("&q=" + (q|urlencode)) if q else "") + (("&source=" + (selectedSource|urlencode)) if selectedSource else "") + (("&sort=" + (sortMode|urlencode)) if sortMode and sortMode != "newest" else "") %}
+
+<section class="quick-clip-card" aria-label="Quick extract URL">
+  <form method="post" action="/scrape-url" data-loading-form>
+    <div class="quick-clip-row">
+      <div class="quick-clip-input-wrap">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        <input type="url" name="url" required placeholder="Paste any blog post or article URL to extract now..." aria-label="Article URL" />
+      </div>
+      <button type="button" id="quick-adv-toggle" class="btn btn-ghost btn-sm" aria-expanded="false" aria-controls="quick-adv-panel">
+        Options
+      </button>
+      <button type="submit" class="btn btn-primary" data-loading-text="Extracting...">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+        </svg>
+        Extract URL
+      </button>
+    </div>
+
+    <div id="quick-adv-panel" class="quick-clip-advanced" hidden>
+      <label for="quick-css-selector" style="font-size:0.8rem; font-weight:600; color:var(--muted);">CSS Selector</label>
+      <input id="quick-css-selector" type="text" name="css_selector" placeholder="Optional container selector, e.g. article.post-body" style="max-width:340px;" />
+      <span class="form-hint">Leave blank to use automatic Readability extraction.</span>
+    </div>
+  </form>
+</section>
+
+<div class="page-header-row">
+  <div>
+    <h1 class="page-title">
+      {% if activeSourceObj %}
+        {{ activeSourceObj.name or activeSourceObj.url }}
+      {% elif filterMode == "unread" %}
+        Unread Queue
+      {% elif filterMode == "starred" %}
+        Starred Library
+      {% else %}
+        Your Reading Feed
+      {% endif %}
+    </h1>
+    <p class="page-subtitle">
+      Showing <strong>{{ articles|length }}</strong> article{% if articles|length != 1 %}s{% endif %}
+      {% if counts.unread > 0 %} &middot; {{ counts.unread }} unread across library{% endif %}
+    </p>
+  </div>
+
+  <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+    {% if counts.unread > 0 and articles|length > 0 %}
+      <form method="post" action="/articles/mark-all-read" style="display:inline;">
+        {% if selectedSource %}<input type="hidden" name="source" value="{{ selectedSource }}" />{% endif %}
+        <button type="submit" class="btn btn-sm">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/>
+          </svg>
+          Mark All Read
+        </button>
+      </form>
+    {% endif %}
+    <a class="btn btn-sm" href="/digest.epub?filter={{ filterMode|urlencode }}{{ extra_query }}">
+      <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>
+      </svg>
+      Download EPUB Digest
+    </a>
+  </div>
+</div>
+
+<div class="feed-toolbar">
+  <div class="segmented" role="navigation" aria-label="Article status filter">
+    <a class="{% if filterMode == 'all' %}active{% endif %}" href="/?filter=all{{ extra_query }}">
+      All <span class="nav-count">{{ counts.total }}</span>
+    </a>
+    <a class="{% if filterMode == 'unread' %}active{% endif %}" href="/?filter=unread{{ extra_query }}">
+      Unread <span class="nav-count">{{ counts.unread }}</span>
+    </a>
+    <a class="{% if filterMode == 'starred' %}active{% endif %}" href="/?filter=starred{{ extra_query }}">
+      Starred <span class="nav-count">{{ counts.starred }}</span>
+    </a>
+  </div>
+
+  <div class="feed-controls-right">
+    <form method="get" action="/" style="display:flex; gap:0.45rem; flex-wrap:wrap; align-items:center;">
+      <input type="hidden" name="filter" value="{{ filterMode }}" />
+      <select name="source" class="select-compact" onchange="this.form.submit()" aria-label="Filter by source">
+        <option value="">All sources</option>
+        {% for src in sources %}
+          <option value="{{ src.id }}" {% if selectedSource == (src.id|string) %}selected{% endif %}>
+            {{ src.name or src.url }} ({{ src.article_count or 0 }})
+          </option>
+        {% endfor %}
+      </select>
+
+      <select name="sort" class="select-compact" onchange="this.form.submit()" aria-label="Sort articles">
+        <option value="newest" {% if sortMode == 'newest' %}selected{% endif %}>Newest first</option>
+        <option value="oldest" {% if sortMode == 'oldest' %}selected{% endif %}>Oldest first</option>
+        <option value="shortest" {% if sortMode == 'shortest' %}selected{% endif %}>Shortest read</option>
+        <option value="longest" {% if sortMode == 'longest' %}selected{% endif %}>Longest read</option>
+      </select>
+
+      <div class="search-inline">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input type="text" name="q" value="{{ q }}" placeholder="Filter feed..." aria-label="Search articles" />
+      </div>
+      <button type="submit" class="btn btn-sm">Search</button>
+    </form>
+
+    <div class="segmented" role="group" aria-label="Feed layout density">
+      <button type="button" data-feed-view="magazine" title="Magazine cards">Cards</button>
+      <button type="button" data-feed-view="compact" title="Compact list">Compact</button>
+    </div>
+  </div>
+</div>
+
+{% if q or selectedSource or filterMode != "all" or sortMode != "newest" %}
+  <div class="active-filters-bar">
+    <span>Active filters:</span>
+    {% if filterMode != "all" %}<span class="badge badge-accent">Status: {{ filterMode }}</span>{% endif %}
+    {% if activeSourceObj %}<span class="badge badge-accent">Source: {{ activeSourceObj.name or activeSourceObj.url }}</span>{% endif %}
+    {% if q %}<span class="badge badge-accent">Query: "{{ q }}"</span>{% endif %}
+    {% if sortMode != "newest" %}<span class="badge">Sort: {{ sortMode }}</span>{% endif %}
+    <a href="/" style="font-size:0.8rem; font-weight:600; margin-left:0.25rem;">Clear all</a>
+  </div>
+{% endif %}
+
+{% if articles %}
+  <div id="article-feed" class="article-feed">
+    {% for article in articles %}
+      {% set site_label = article.site_name or "Web" %}
+      <article class="article-card {% if article.is_read %}is-read{% endif %}" data-article-id="{{ article.id }}">
+        <div class="article-card-main">
+          <div class="article-card-meta">
+            <span class="unread-dot" title="Unread" aria-hidden="true"></span>
+            <span class="site-pill">
+              <span class="site-monogram" aria-hidden="true">{{ site_label[:1] }}</span>
+              {{ site_label }}
+            </span>
+            {% if article.author %}
+              <span>&middot; {{ article.author }}</span>
+            {% endif %}
+            {% if article.published_at %}
+              <span>&middot; {{ article.published_at[:10] }}</span>
+            {% endif %}
+            <span>&middot; {{ article.reading_time_minutes }} min read ({{ "{:,}".format(article.word_count) }} words)</span>
+            <span class="badge badge-accent" data-star-badge {% if not article.is_starred %}hidden{% endif %}>Starred</span>
+          </div>
+
+          <h2 class="article-card-title">
+            <a href="/articles/{{ article.id }}">{{ article.title }}</a>
+          </h2>
+
+          {% if article.excerpt %}
+            <p class="article-card-excerpt">{{ article.excerpt }}</p>
+          {% endif %}
+
+          <div class="article-card-actions">
+            <form method="post" action="/articles/{{ article.id }}/toggle-read" data-async-action="toggle-read" style="display:inline;">
+              <input type="hidden" name="redirect_to" value="/" />
+              <button type="submit" class="btn btn-ghost btn-sm {% if article.is_read %}is-active{% endif %}" aria-pressed="{{ 'true' if article.is_read else 'false' }}">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                <span data-btn-label>{{ "Unread" if article.is_read else "Mark Read" }}</span>
+              </button>
+            </form>
+
+            <form method="post" action="/articles/{{ article.id }}/toggle-starred" data-async-action="toggle-starred" style="display:inline;">
+              <input type="hidden" name="redirect_to" value="/" />
+              <button type="submit" class="btn btn-ghost btn-sm {% if article.is_starred %}is-active{% endif %}" aria-pressed="{{ 'true' if article.is_starred else 'false' }}">
+                <svg class="icon icon-sm" viewBox="0 0 24 24" fill="{{ 'currentColor' if article.is_starred else 'none' }}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                </svg>
+                <span data-btn-label>{{ "Starred" if article.is_starred else "Star" }}</span>
+              </button>
+            </form>
+
+            <a class="btn btn-ghost btn-sm" href="/articles/{{ article.id }}/export/epub" title="Download EPUB for Kindle">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>
+              </svg>
+              EPUB
+            </a>
+
+            <a class="btn btn-ghost btn-sm" href="{{ article.url }}" target="_blank" rel="noopener" title="Open original web page">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/>
+              </svg>
+              Original
+            </a>
+          </div>
+        </div>
+
+        {% if article.lead_image %}
+          <img
+            class="article-card-thumb"
+            src="{{ article.lead_image }}"
+            alt=""
+            loading="lazy"
+            onerror="this.style.display='none'"
+          />
+        {% endif %}
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">
+    <div class="empty-state-icon" aria-hidden="true">
+      <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>
+      </svg>
+    </div>
+    {% if q or selectedSource or filterMode != "all" %}
+      <h2>No articles match your current filter</h2>
+      <p>Try clearing your search query or switching back to all articles.</p>
+      <div class="empty-state-actions">
+        <a class="btn btn-primary" href="/">Show All Articles</a>
+      </div>
+    {% else %}
+      <h2>Your reading shelf is empty</h2>
+      <p>Paste any article URL in the quick extractor above, or add your favorite blogs and RSS feeds in Sources.</p>
+      <div class="empty-state-actions">
+        <a class="btn btn-primary" href="/sources">Configure Sources</a>
+        <form method="post" action="/sources/sync-import" style="display:inline;" data-loading-form>
+          <button type="submit" class="btn" data-loading-text="Importing...">Import sources.json</button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

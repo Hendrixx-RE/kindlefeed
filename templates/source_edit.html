@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div style="max-width:720px;">
+  <div class="page-header-row">
+    <div>
+      <h1 class="page-title">Edit Source</h1>
+      <p class="page-subtitle">{{ source.name or source.url }}</p>
+    </div>
+    <a class="btn btn-sm" href="/sources">&larr; Back to Sources</a>
+  </div>
+
+  <div class="card">
+    <form method="post" action="/sources/{{ source.id }}/edit">
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="id_name">Name</label>
+          <input id="id_name" type="text" name="name" value="{{ source.name }}" />
+        </div>
+
+        <div class="form-field">
+          <label for="id_type">Source Type</label>
+          <select id="id_type" name="source_type">
+            {% for value, label in sourceTypeLabels.items() %}
+              <option value="{{ value }}" {% if source.source_type == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-field full">
+          <label for="id_url">Website / Feed URL</label>
+          <input id="id_url" type="url" name="url" required value="{{ source.url }}" />
+        </div>
+
+        <div class="form-field">
+          <label for="id_selector">CSS Selector (optional)</label>
+          <input id="id_selector" type="text" name="css_selector" value="{{ source.css_selector }}" placeholder="e.g. article.post-body" />
+          <span class="form-hint">Targets a specific DOM element for body extraction.</span>
+        </div>
+
+        <div class="form-field">
+          <label for="id_pattern">Link Regex Filter (optional)</label>
+          <input id="id_pattern" type="text" name="link_pattern" value="{{ source.link_pattern }}" placeholder="e.g. /2026/|/posts/" />
+          <span class="form-hint">Filters discovered links on blog index pages.</span>
+        </div>
+
+        <div class="form-field">
+          <label for="id_max">Max Articles per Scrape</label>
+          <input id="id_max" type="number" name="max_articles" min="1" max="100" value="{{ source.max_articles }}" />
+        </div>
+
+        <div class="form-field" style="justify-content:center; padding-top:1.15rem;">
+          <label style="display:inline-flex; align-items:center; gap:0.5rem; cursor:pointer;">
+            <input id="id_active" type="checkbox" name="is_active" {% if source.is_active %}checked{% endif %} />
+            <span>Active (included in Scrape All)</span>
+          </label>
+        </div>
+      </div>
+
+      <div style="margin-top:1.2rem; display:flex; gap:0.55rem; flex-wrap:wrap;">
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <a class="btn" href="/sources">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
