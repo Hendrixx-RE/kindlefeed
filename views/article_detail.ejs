@@ -1,0 +1,170 @@
+<%- include("partials/header") %>
+
+<style>
+  .reader-wrap { max-width: 740px; margin: 0 auto; }
+  .reader-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+  }
+  .action-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    align-items: center;
+  }
+  .reader-article {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2rem 2.25rem;
+  }
+  .reader-header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1.15rem;
+    margin-bottom: 1.75rem;
+  }
+  .reader-header h1 {
+    margin: 0 0 0.6rem;
+    font-size: 1.95rem;
+    line-height: 1.22;
+    letter-spacing: -0.015em;
+  }
+  .reader-meta { color: var(--muted); font-size: 0.9rem; }
+  .reader-body {
+    font-family: Georgia, "Charter", "Times New Roman", serif;
+    font-size: 1.08rem;
+    line-height: 1.76;
+  }
+  .reader-body h1, .reader-body h2, .reader-body h3, .reader-body h4 {
+    font-family: system-ui, -apple-system, sans-serif;
+    line-height: 1.3;
+    margin-top: 1.7em;
+    margin-bottom: 0.6em;
+  }
+  .reader-body p { margin: 0 0 1.15em; }
+  .reader-body img { max-width: 100%; height: auto; border-radius: 8px; margin: 1.25rem 0; display: block; }
+  .reader-body pre {
+    background: var(--code-bg);
+    padding: 1rem 1.1rem;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    border: 1px solid var(--border);
+  }
+  .reader-body code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88em; }
+  .reader-body blockquote {
+    margin: 1.4rem 0;
+    padding: 0.2rem 1rem;
+    border-left: 3px solid var(--accent);
+    color: var(--muted);
+  }
+  .reader-body table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.4rem 0;
+    font-size: 0.92rem;
+    font-family: system-ui, sans-serif;
+  }
+  .reader-body th, .reader-body td {
+    border: 1px solid var(--border);
+    padding: 0.5rem 0.7rem;
+    text-align: left;
+  }
+  .markdown-raw {
+    display: none;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+    white-space: pre-wrap;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    overflow-x: auto;
+  }
+  @media (max-width: 680px) {
+    .reader-article { padding: 1.25rem 1.1rem; }
+    .reader-header h1 { font-size: 1.55rem; }
+  }
+</style>
+
+<div class="reader-wrap">
+  <div class="reader-actions">
+    <div class="action-group">
+      <a class="btn btn-sm" href="/">&larr; Feed</a>
+      <form method="post" action="/articles/<%= article.id %>/toggle-read" style="display:inline;">
+        <button type="submit" class="btn btn-sm"><%= article.is_read ? "Mark Unread" : "Mark Read" %></button>
+      </form>
+      <form method="post" action="/articles/<%= article.id %>/toggle-starred" style="display:inline;">
+        <button type="submit" class="btn btn-sm"><%= article.is_starred ? "Unstar" : "Star" %></button>
+      </form>
+      <form method="post" action="/articles/<%= article.id %>/rescrape" style="display:inline;">
+        <button type="submit" class="btn btn-sm">Re-scrape</button>
+      </form>
+    </div>
+
+    <div class="action-group">
+      <button type="button" id="toggle-view-btn" class="btn btn-sm">View Markdown</button>
+      <button type="button" id="copy-md-btn" class="btn btn-sm">Copy .md</button>
+      <a class="btn btn-sm" href="/articles/<%= article.id %>/export/md">.md</a>
+      <a class="btn btn-sm" href="/articles/<%= article.id %>/export/html">.html</a>
+      <a class="btn btn-sm" href="/articles/<%= article.id %>/export/epub">.epub</a>
+      <form method="post" action="/articles/<%= article.id %>/delete" style="display:inline;" onsubmit="return confirm('Delete this article?');">
+        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+      </form>
+    </div>
+  </div>
+
+  <article class="reader-article">
+    <header class="reader-header">
+      <h1><%= article.title %></h1>
+      <div class="reader-meta">
+        <%= article.site_name %>
+        <% if (article.author) { %>&middot; By <%= article.author %><% } %>
+        <% if (article.published_at) { %>&middot; <%= article.published_at.slice(0, 10) %><% } %>
+        &middot; <%= article.reading_time_minutes %> min read (<%= article.word_count %> words)
+        &middot; <a href="<%= article.url %>" target="_blank" rel="noopener">Original</a>
+      </div>
+    </header>
+
+    <div id="reader-rendered" class="reader-body">
+      <%- article.content_html %>
+    </div>
+
+    <pre id="reader-markdown" class="markdown-raw"><%= markdownDoc %></pre>
+  </article>
+</div>
+
+<script>
+  (function () {
+    const viewBtn = document.getElementById("toggle-view-btn");
+    const copyBtn = document.getElementById("copy-md-btn");
+    const rendered = document.getElementById("reader-rendered");
+    const rawMd = document.getElementById("reader-markdown");
+
+    viewBtn.addEventListener("click", () => {
+      const showingMd = rawMd.style.display === "block";
+      rawMd.style.display = showingMd ? "none" : "block";
+      rendered.style.display = showingMd ? "block" : "none";
+      viewBtn.textContent = showingMd ? "View Markdown" : "View Reader";
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(rawMd.textContent);
+        const old = copyBtn.textContent;
+        copyBtn.textContent = "Copied!";
+        setTimeout(() => (copyBtn.textContent = old), 1500);
+      } catch (e) {
+        alert("Clipboard copy failed. Use the .md download button instead.");
+      }
+    });
+  })();
+</script>
+
+<%- include("partials/footer") %>

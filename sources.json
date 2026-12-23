@@ -1,0 +1,22 @@
+{
+  "sources": [
+    {
+      "name": "Simon Willison's Weblog",
+      "url": "https://simonwillison.net/atom/everything/",
+      "source_type": "auto",
+      "css_selector": "",
+      "link_pattern": "",
+      "max_articles": 5,
+      "is_active": true
+    },
+    {
+      "name": "Paul Graham Essays",
+      "url": "https://paulgraham.com/articles.html",
+      "source_type": "blog_index",
+      "css_selector": "",
+      "link_pattern": "",
+      "max_articles": 5,
+      "is_active": false
+    }
+  ]
+}

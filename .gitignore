@@ -1,0 +1,7 @@
+node_modules/
+dist/
+exports/
+kindlefeed.db
+kindlefeed.db-wal
+kindlefeed.db-shm
+.DS_Store
